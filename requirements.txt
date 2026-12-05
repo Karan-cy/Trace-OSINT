@@ -1,0 +1,15 @@
+fastapi==0.115.6
+uvicorn==0.34.0
+sqlalchemy==1.4.46
+requests==2.32.3
+shodan==1.31.0
+python-whois==0.9.4
+python-dotenv==1.0.1
+secure==1.0.1
+celery==5.4.0
+redis>=6.1.0
+psycopg2-binary==2.9.10
+phonenumbers==8.13.52
+Pillow==11.0.0
+python-multipart==0.0.20
+slowapi==0.1.9

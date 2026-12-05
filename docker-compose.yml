@@ -1,0 +1,73 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    environment:
+      - SHODAN_API_KEY=${SHODAN_API_KEY}
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql://osint_user:supersecret@db:5432/osint_db
+      - DASHBOARD_API_KEY=${DASHBOARD_API_KEY:-}
+    depends_on:
+      - redis
+      - db
+    networks:
+      - backend
+
+  worker:
+    build: .
+    command: celery -A tasks worker --loglevel=info
+    volumes:
+      - .:/app
+    environment:
+      - SHODAN_API_KEY=${SHODAN_API_KEY}
+      - REDIS_URL=redis://redis:6379/0
+      - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL}
+      - DATABASE_URL=postgresql://osint_user:supersecret@db:5432/osint_db
+    depends_on:
+      - redis
+      - db
+    networks:
+      - backend
+
+  beat:
+    build: .
+    command: celery -A tasks beat --loglevel=info
+    volumes:
+      - .:/app
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql://osint_user:supersecret@db:5432/osint_db
+    depends_on:
+      - redis
+      - db
+    networks:
+      - backend
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - backend
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=osint_user
+      - POSTGRES_PASSWORD=supersecret
+      - POSTGRES_DB=osint_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+networks:
+  backend:
+
+volumes:
+  postgres_data:
