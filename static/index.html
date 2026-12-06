@@ -1,398 +1,780 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Trace | OSINT</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        :root {
-            /* Light Theme */
-            --bg-color: #F5F5F7;
-            --card-bg: #FFFFFF;
-            --input-bg: #F5F5F7;
-            --text-main: #1D1D1F;
-            --text-secondary: #86868B;
-            --accent: #0071E3;
-            --accent-hover: #0077ED;
-            --accent-extra: #5E5CE6;
-            --btn-bg: #E8F0FE;
-            --error: #FF3B30;
-            --success: #34C759;
-            --border: rgba(0, 0, 0, 0.08);
-            --shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
-            --radius-card: 20px;
-            --radius-pill: 99px;
+      :root {
+        /* Light Theme */
+        --bg-color: #f5f5f7;
+        --card-bg: #ffffff;
+        --input-bg: #f5f5f7;
+        --text-main: #1d1d1f;
+        --text-secondary: #86868b;
+        --accent: #0071e3;
+        --accent-hover: #0077ed;
+        --accent-extra: #5e5ce6;
+        --btn-bg: #e8f0fe;
+        --error: #ff3b30;
+        --success: #34c759;
+        --border: rgba(0, 0, 0, 0.08);
+        --shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+        --radius-card: 20px;
+        --radius-pill: 99px;
+      }
+
+      [data-theme="dark"] {
+        /* Deep Dark Theme */
+        --bg-color: #000000;
+        --card-bg: #1c1c1e;
+        --input-bg: #000000;
+        --text-main: #f5f5f7;
+        --text-secondary: #98989d;
+        --accent: #409cff;
+        --accent-hover: #6eb4ff;
+        --accent-extra: #5e5ce6;
+        --btn-bg: #1a2b4c;
+        --error: #ff453a;
+        --success: #32d74b;
+        --border: rgba(255, 255, 255, 0.05);
+        --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body,
+      .card,
+      .navbar,
+      input,
+      button,
+      table,
+      td,
+      th,
+      svg {
+        transition:
+          background-color 0.3s ease,
+          color 0.3s ease,
+          border-color 0.3s ease,
+          box-shadow 0.3s ease,
+          fill 0.3s ease;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        margin: 0;
+        padding: 0 0 4rem;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+
+      .navbar {
+        background: color-mix(in srgb, var(--card-bg) 80%, transparent);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        position: sticky;
+        top: 0;
+        padding: 1rem 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        border-bottom: 1px solid var(--border);
+        z-index: 100;
+      }
+
+      .navbar h1 {
+        margin: 0;
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+      }
+
+      /* Attribution & Nav Controls Styling */
+      .nav-controls {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+      }
+      .attribution {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+      .attribution strong {
+        color: var(--text-main);
+        font-weight: 700;
+      }
+      .social-links {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .social-links a {
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        text-decoration: none;
+      }
+      .social-links a:hover {
+        color: var(--text-main);
+        transform: scale(1.05);
+      }
+      .social-links svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+      .nav-divider {
+        width: 1px;
+        height: 24px;
+        background: var(--border);
+      }
+
+      .theme-toggle {
+        background: var(--input-bg);
+        border: 1px solid var(--border);
+        color: var(--text-main);
+        border-radius: var(--radius-pill);
+        padding: 0.4rem 1rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 3rem auto;
+        padding: 0 1.5rem;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.5rem;
+      }
+
+      .card {
+        background: var(--card-bg);
+        border-radius: var(--radius-card);
+        padding: 1.8rem;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--border);
+        min-width: 0;
+        max-width: 100%;
+      }
+      .card h3 {
+        margin: 0 0 0.5rem 0;
+        font-size: 1.15rem;
+        font-weight: 600;
+      }
+      .card p.desc {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        line-height: 1.4;
+        margin-bottom: 1.5rem;
+        flex-grow: 1;
+      }
+
+      .input-group {
+        display: flex;
+        align-items: center;
+        background: var(--input-bg);
+        border-radius: var(--radius-pill);
+        padding: 0.25rem 0.25rem 0.25rem 1.2rem;
+        border: 1px solid var(--border);
+        width: 100%;
+      }
+      .input-group input {
+        flex: 1;
+        min-width: 0;
+        background: transparent;
+        border: none;
+        padding: 0.6rem 0;
+        font-size: 0.95rem;
+        outline: none;
+        color: var(--text-main);
+      }
+      .input-group button {
+        background: var(--btn-bg);
+        color: var(--accent);
+        border: none;
+        border-radius: var(--radius-pill);
+        padding: 0.6rem 1.2rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .input-group button:hover:not(:disabled) {
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      input[type="file"] {
+        display: none;
+      }
+      .file-label {
+        flex: 1;
+        min-width: 0;
+        padding: 0.6rem 0;
+        font-size: 0.95rem;
+        color: var(--text-secondary);
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .status-text {
+        margin-top: 1.2rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        min-height: 20px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.5;
+      }
+
+      .results-container {
+        margin-top: 3rem;
+        display: none;
+      }
+      .results-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.5rem;
+      }
+
+      .export-btn {
+        background: transparent;
+        color: var(--text-main);
+        border: 1px solid var(--border);
+        padding: 0.5rem 1rem;
+        border-radius: var(--radius-pill);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .export-btn:hover {
+        background: var(--input-bg);
+      }
+
+      .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr 1.5fr;
+        gap: 1.5rem;
+      }
+
+      .chart-container,
+      .table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+      }
+
+      .pill-container {
+        margin-top: 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .pill {
+        background: var(--btn-bg);
+        color: var(--accent);
+        padding: 0.35rem 0.8rem;
+        border-radius: var(--radius-pill);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .pill:hover {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 0.8rem;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.9rem;
+      }
+      th {
+        color: var(--text-secondary);
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+      }
+      .badge-port {
+        background: color-mix(in srgb, var(--accent-extra) 15%, transparent);
+        color: var(--accent-extra);
+        padding: 0.2rem 0.6rem;
+        border-radius: 6px;
+        font-weight: 600;
+        font-family: ui-monospace, monospace;
+        font-size: 0.8rem;
+      }
+
+      @media (max-width: 768px) {
+        .dashboard-grid {
+          grid-template-columns: 1fr;
         }
+      }
 
-        [data-theme="dark"] {
-            /* Deep Dark Theme */
-            --bg-color: #000000;
-            --card-bg: #1C1C1E;
-            --input-bg: #000000;
-            --text-main: #F5F5F7;
-            --text-secondary: #98989D;
-            --accent: #409CFF;
-            --accent-hover: #6EB4FF;
-            --accent-extra: #5E5CE6;
-            --btn-bg: #1A2B4C;
-            --error: #FF453A;
-            --success: #32D74B;
-            --border: rgba(255, 255, 255, 0.05);
-            --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
-        }
-
-        *, *::before, *::after { box-sizing: border-box; }
-
-        body, .card, .navbar, input, button, table, td, th, svg {
-            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, fill 0.3s ease;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            margin: 0;
-            padding: 0 0 4rem;
-            -webkit-font-smoothing: antialiased;
-        }
-
+      @media (max-width: 640px) {
         .navbar {
-            background: color-mix(in srgb, var(--card-bg) 80%, transparent);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            position: sticky;
-            top: 0;
-            padding: 1rem 1.5rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid var(--border);
-            z-index: 100;
+          padding: 0.85rem 1rem;
+          flex-wrap: wrap;
         }
 
-        .navbar h1 { margin: 0; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.5px; }
-
-        /* Attribution & Nav Controls Styling */
-        .nav-controls { display: flex; align-items: center; gap: 1.5rem; }
-        .attribution { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); }
-        .attribution strong { color: var(--text-main); font-weight: 700; }
-        .social-links { display: flex; align-items: center; gap: 0.75rem; }
-        .social-links a { color: var(--text-secondary); display: flex; align-items: center; text-decoration: none; }
-        .social-links a:hover { color: var(--text-main); transform: scale(1.05); }
-        .social-links svg { width: 18px; height: 18px; fill: currentColor; }
-        .nav-divider { width: 1px; height: 24px; background: var(--border); }
-
-        .theme-toggle {
-            background: var(--input-bg);
-            border: 1px solid var(--border);
-            color: var(--text-main);
-            border-radius: var(--radius-pill);
-            padding: 0.4rem 1rem;
-            font-size: 0.85rem;
-            font-weight: 600;
-            cursor: pointer;
+        .nav-controls {
+          gap: 0.6rem;
+          flex-wrap: wrap;
         }
 
-        .container { max-width: 1100px; margin: 3rem auto; padding: 0 1.5rem; }
-        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+        .attribution {
+          gap: 0.5rem;
+          font-size: 0.8rem;
+        }
 
-        .card { background: var(--card-bg); border-radius: var(--radius-card); padding: 1.8rem; box-shadow: var(--shadow); display: flex; flex-direction: column; border: 1px solid var(--border); }
-        .card h3 { margin: 0 0 0.5rem 0; font-size: 1.15rem; font-weight: 600; }
-        .card p.desc { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.4; margin-bottom: 1.5rem; flex-grow: 1; }
+        .nav-divider {
+          display: none;
+        }
 
-        .input-group { display: flex; align-items: center; background: var(--input-bg); border-radius: var(--radius-pill); padding: 0.25rem 0.25rem 0.25rem 1.2rem; border: 1px solid var(--border); width: 100%; }
-        .input-group input { flex: 1; min-width: 0; background: transparent; border: none; padding: 0.6rem 0; font-size: 0.95rem; outline: none; color: var(--text-main); }
-        .input-group button { background: var(--btn-bg); color: var(--accent); border: none; border-radius: var(--radius-pill); padding: 0.6rem 1.2rem; font-weight: 600; font-size: 0.9rem; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
-        .input-group button:hover:not(:disabled) { background: var(--accent); color: #FFFFFF; }
+        .container {
+          margin: 1.5rem auto;
+          padding: 0 1rem;
+        }
 
-        input[type="file"] { display: none; }
-        .file-label { flex: 1; min-width: 0; padding: 0.6rem 0; font-size: 0.95rem; color: var(--text-secondary); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .status-text { margin-top: 1.2rem; font-size: 0.85rem; font-weight: 500; min-height: 20px; white-space: pre-wrap; line-height: 1.5; }
+        .card {
+          padding: 1.25rem;
+          border-radius: 16px;
+        }
 
-        .results-container { margin-top: 3rem; display: none; }
-        .results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-        
-        .export-btn { background: transparent; color: var(--text-main); border: 1px solid var(--border); padding: 0.5rem 1rem; border-radius: var(--radius-pill); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-        .export-btn:hover { background: var(--input-bg); }
-        
-        .dashboard-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 1.5rem; }
-        
-        .pill-container { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-        .pill { background: var(--btn-bg); color: var(--accent); padding: 0.35rem 0.8rem; border-radius: var(--radius-pill); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-        .pill:hover { background: var(--accent); color: #FFF; }
-
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-        th { color: var(--text-secondary); font-weight: 600; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px;}
-        .badge-port { background: color-mix(in srgb, var(--accent-extra) 15%, transparent); color: var(--accent-extra); padding: 0.2rem 0.6rem; border-radius: 6px; font-weight: 600; font-family: ui-monospace, monospace; font-size: 0.8rem;}
+        .results-header {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0.75rem;
+        }
+      }
     </style>
-</head>
-<body data-theme="dark">
+  </head>
+  <body data-theme="dark">
     <div class="navbar">
-        <h1>Trace</h1>
-        <div class="nav-controls">
-            <div class="attribution">
-                <span>Made by <strong>Karan-Cy</strong></span>
-                <div class="social-links">
-                    <!-- GitHub Icon & Link -->
-                    <a href="https://github.com/Karan-Cy" target="_blank" title="GitHub Portfolio">
-                        <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-                    </a>
-                    <!-- LinkedIn Icon & Link (UPDATE THIS URL) -->
-                    <a href="https://www.linkedin.com/in/ksmalhari05/" target="_blank" title="LinkedIn Profile">
-                        <svg viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-                    </a>
-                </div>
-            </div>
-            <div class="nav-divider"></div>
-            <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">☀️ Light Mode</button>
+      <h1>Trace</h1>
+      <div class="nav-controls">
+        <div class="attribution">
+          <span>Made by <strong>Karan-Cy</strong></span>
+          <div class="social-links">
+            <!-- GitHub Icon & Link -->
+            <a
+              href="https://github.com/Karan-Cy"
+              target="_blank"
+              title="GitHub Portfolio"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"
+                />
+              </svg>
+            </a>
+            <!-- LinkedIn Icon & Link -->
+            <a
+              href="https://www.linkedin.com/in/ksmalhari05/"
+              target="_blank"
+              title="LinkedIn Profile"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
+                />
+              </svg>
+            </a>
+          </div>
         </div>
+        <div class="nav-divider"></div>
+        <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">
+          ☀️ Light Mode
+        </button>
+      </div>
     </div>
 
     <div class="container">
-        <div class="grid-3">
-            <!-- URL Analysis -->
-            <div class="card">
-                <h3>Surface Monitor</h3>
-                <p class="desc">Map subdomains, open ports, and discover exposed architecture on target domains.</p>
-                <div class="input-group">
-                    <input type="text" id="domainInput" placeholder="Domain (e.g. apple.com)">
-                    <button id="scanBtn" onclick="runScan()">Scan</button>
-                </div>
-                <div id="scanStatus" class="status-text"></div>
-                <div id="historyBar" class="pill-container"></div>
-            </div>
-
-            <!-- Exif Viewer -->
-            <div class="card">
-                <h3>Forensic Exif</h3>
-                <p class="desc">Extract deep hardware identifiers, GPS coordinates, and software tampering tags.</p>
-                <div class="input-group">
-                    <label for="imageInput" class="file-label" id="fileLabel">Select Image...</label>
-                    <input type="file" id="imageInput" accept="image/jpeg,image/tiff,image/webp">
-                    <button onclick="runExif()">Analyze</button>
-                </div>
-                <div id="exifStatus" class="status-text"></div>
-            </div>
-
-            <!-- Phone Lookup -->
-            <div class="card">
-                <h3>Line Intelligence</h3>
-                <p class="desc">Identify geographic location, timezones, and detect VoIP/burner application numbers.</p>
-                <div class="input-group">
-                    <input type="text" id="phoneInput" placeholder="+1 (555) 000-0000">
-                    <button onclick="runPhone()">Lookup</button>
-                </div>
-                <div id="phoneStatus" class="status-text"></div>
-            </div>
+      <div class="grid-3">
+        <!-- URL Analysis -->
+        <div class="card">
+          <h3>Surface Monitor</h3>
+          <p class="desc">
+            Map subdomains, open ports, and discover exposed architecture on
+            target domains.
+          </p>
+          <div class="input-group">
+            <input
+              type="text"
+              id="domainInput"
+              placeholder="Domain (e.g. apple.com)"
+            />
+            <button id="scanBtn" onclick="runScan()">Scan</button>
+          </div>
+          <div id="scanStatus" class="status-text"></div>
+          <div id="historyBar" class="pill-container"></div>
         </div>
 
-        <!-- Scan Results Dashboard -->
-        <div class="results-container" id="resultsCard">
-            <div class="results-header">
-                <h2 id="domainTitle" style="margin: 0; font-weight: 600;">Threat Intelligence</h2>
-                <div>
-                    <!-- You can wire up these buttons later with standard JSON/CSV export logic -->
-                    <button class="export-btn">Export JSON</button>
-                    <button class="export-btn">Export CSV</button>
-                </div>
-            </div>
-
-            <div class="dashboard-grid">
-                <div class="card">
-                    <h3 style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.9rem;">Exposed Services</h3>
-                    <div style="position: relative; height: 220px; width: 100%;">
-                        <canvas id="portChart"></canvas>
-                    </div>
-                </div>
-                <div class="card">
-                    <h3 style="color: var(--text-secondary); margin-bottom: 0.5rem; font-size: 0.9rem;">Discovered Assets</h3>
-                    <div style="max-height: 250px; overflow-y: auto;">
-                        <table id="subdomainTable">
-                            <thead><tr><th>Target Asset</th><th>Port/Proto</th><th>Service Banner</th></tr></thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+        <!-- Exif Viewer -->
+        <div class="card">
+          <h3>Forensic Exif</h3>
+          <p class="desc">
+            Extract deep hardware identifiers, GPS coordinates, and software
+            tampering tags.
+          </p>
+          <div class="input-group">
+            <label for="imageInput" class="file-label" id="fileLabel"
+              >Select Image...</label
+            >
+            <input
+              type="file"
+              id="imageInput"
+              accept="image/jpeg,image/tiff,image/webp"
+            />
+            <button onclick="runExif()">Analyze</button>
+          </div>
+          <div id="exifStatus" class="status-text"></div>
         </div>
+
+        <!-- Phone Lookup -->
+        <div class="card">
+          <h3>Line Intelligence</h3>
+          <p class="desc">
+            Identify geographic location, timezones, and detect VoIP/burner
+            application numbers.
+          </p>
+          <div class="input-group">
+            <input
+              type="text"
+              id="phoneInput"
+              placeholder="+1 (555) 000-0000"
+            />
+            <button onclick="runPhone()">Lookup</button>
+          </div>
+          <div id="phoneStatus" class="status-text"></div>
+        </div>
+      </div>
+
+      <!-- Scan Results Dashboard -->
+      <div class="results-container" id="resultsCard">
+        <div class="results-header">
+          <h2 id="domainTitle" style="margin: 0; font-weight: 600">
+            Threat Intelligence
+          </h2>
+          <div>
+            <button class="export-btn">Export JSON</button>
+            <button class="export-btn">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <h3
+              style="
+                color: var(--text-secondary);
+                margin-bottom: 1.5rem;
+                font-size: 0.9rem;
+              "
+            >
+              Exposed Services
+            </h3>
+            <div class="chart-container" style="position: relative; height: 220px; width: 100%">
+              <canvas id="portChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <h3
+              style="
+                color: var(--text-secondary);
+                margin-bottom: 0.5rem;
+                font-size: 0.9rem;
+              "
+            >
+              Discovered Assets
+            </h3>
+            <div class="table-wrap" style="max-height: 250px; overflow-y: auto">
+              <table id="subdomainTable">
+                <thead>
+                  <tr>
+                    <th>Target Asset</th>
+                    <th>Port/Proto</th>
+                    <th>Service Banner</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <script>
-        function toggleTheme() {
-            const body = document.body;
-            const btn = document.getElementById("themeBtn");
-            if (body.getAttribute("data-theme") === "dark") {
-                body.removeAttribute("data-theme");
-                btn.innerText = "🌙 Dark Mode";
-                Chart.defaults.color = "#86868B";
-            } else {
-                body.setAttribute("data-theme", "dark");
-                btn.innerText = "☀️ Light Mode";
-                Chart.defaults.color = "#98989D";
-            }
-            if (myChart) myChart.update();
+      function toggleTheme() {
+        const body = document.body;
+        const btn = document.getElementById("themeBtn");
+        if (body.getAttribute("data-theme") === "dark") {
+          body.removeAttribute("data-theme");
+          btn.innerText = "🌙 Dark Mode";
+          Chart.defaults.color = "#86868B";
+        } else {
+          body.setAttribute("data-theme", "dark");
+          btn.innerText = "☀️ Light Mode";
+          Chart.defaults.color = "#98989D";
         }
+        if (myChart) myChart.update();
+      }
 
-        let myChart = null;
+      let myChart = null;
 
-        document.getElementById("domainInput").addEventListener("keydown", e => { if (e.key === "Enter") runScan(); });
-        document.getElementById("phoneInput").addEventListener("keydown", e => { if (e.key === "Enter") runPhone(); });
-        document.getElementById("imageInput").addEventListener("change", e => {
-            const name = e.target.files[0] ? e.target.files[0].name : "Select Image...";
-            document.getElementById("fileLabel").innerText = name;
+      document
+        .getElementById("domainInput")
+        .addEventListener("keydown", (e) => {
+          if (e.key === "Enter") runScan();
         });
+      document.getElementById("phoneInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") runPhone();
+      });
+      document.getElementById("imageInput").addEventListener("change", (e) => {
+        const name = e.target.files[0]
+          ? e.target.files[0].name
+          : "Select Image...";
+        document.getElementById("fileLabel").innerText = name;
+      });
 
-        async function runPhone() {
-            const phone = document.getElementById('phoneInput').value.trim();
-            const status = document.getElementById('phoneStatus');
-            if (!phone) return;
-            
-            status.style.color = "var(--text-secondary)";
-            status.innerText = "Querying global registry...";
-            
-            try {
-                const res = await fetch(`/api/phone/${encodeURIComponent(phone)}`, { method: 'POST' });
-                const data = await res.json();
-                if (!res.ok || data.error) throw new Error(data.detail || data.error);
-                
-                status.style.color = "var(--text-main)";
-                status.innerHTML = `
+      async function runPhone() {
+        const phone = document.getElementById("phoneInput").value.trim();
+        const status = document.getElementById("phoneStatus");
+        if (!phone) return;
+
+        status.style.color = "var(--text-secondary)";
+        status.innerText = "Querying global registry...";
+
+        try {
+          const res = await fetch(`/api/phone/${encodeURIComponent(phone)}`, {
+            method: "POST",
+          });
+          const data = await res.json();
+          if (!res.ok || data.error) throw new Error(data.detail || data.error);
+
+          status.style.color = "var(--text-main)";
+          status.innerHTML = `
                     <span style="color:var(--success)">✓ Match Found</span><br>
                     <strong>Location:</strong> ${data.location}<br>
                     <strong>Carrier:</strong> ${data.carrier}<br>
-                    <strong>Line Type:</strong> <span style="${data.line_type.includes('VoIP') ? 'color:var(--error); font-weight:bold;' : ''}">${data.line_type}</span><br>
+                    <strong>Line Type:</strong> <span style="${data.line_type.includes("VoIP") ? "color:var(--error); font-weight:bold;" : ""}">${data.line_type}</span><br>
                     <strong>Local Time:</strong> ${data.timezones}
                 `;
-            } catch (err) {
-                status.style.color = "var(--error)";
-                status.innerText = `Error: ${err.message}`;
-            }
+        } catch (err) {
+          status.style.color = "var(--error)";
+          status.innerText = `Error: ${err.message}`;
         }
+      }
 
-        async function runExif() {
-            const fileInput = document.getElementById('imageInput');
-            const status = document.getElementById('exifStatus');
-            if (!fileInput.files.length) return;
-            
-            status.style.color = "var(--text-secondary)";
-            status.innerText = "Extracting metadata...";
-            
-            const formData = new FormData();
-            formData.append("file", fileInput.files[0]);
-            
-            try {
-                const res = await fetch('/api/exif', { method: 'POST', body: formData });
-                const data = await res.json();
-                if (!res.ok || data.error) throw new Error(data.detail || data.error);
-                
-                status.style.color = "var(--text-main)";
-                let details = `<span style="color:var(--success)">✓ Extraction Complete</span><br>`;
-                if (data.exif.Software) details += `<strong style="color:var(--error)">⚠️ Edited with ${data.exif.Software}</strong><br>`;
-                if (data.exif.LensModel) details += `<strong>Lens:</strong> ${data.exif.LensModel}<br>`;
-                ['Make', 'Model', 'DateTime'].forEach(t => { if(data.exif[t]) details += `<strong>${t}:</strong> ${data.exif[t]}<br>` });
-                if (data.gps && data.gps.maps_url) details += `<a href="${data.gps.maps_url}" target="_blank" style="color:var(--accent); font-weight:600; text-decoration:none;">📍 View on Map</a>`;
-                status.innerHTML = details;
-            } catch (err) {
-                status.style.color = "var(--error)";
-                status.innerText = `Error: ${err.message}`;
-            }
-        }
+      async function runExif() {
+        const fileInput = document.getElementById("imageInput");
+        const status = document.getElementById("exifStatus");
+        if (!fileInput.files.length) return;
 
-        async function loadHistory() {
-            try {
-                const res = await fetch('/api/domains');
-                const data = await res.json();
-                const bar = document.getElementById('historyBar');
-                if (data.domains.length) {
-                    bar.innerHTML = data.domains.slice(0,3).map(d => `<span class="pill" onclick="fetchResults('${d.domain}')">${d.domain}</span>`).join('');
-                }
-            } catch (_) {}
-        }
-        
-        async function runScan() {
-            const input = document.getElementById("domainInput");
-            const domain = input.value.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
-            if (!domain) return;
-            
-            const status = document.getElementById('scanStatus');
-            const btn = document.getElementById('scanBtn');
-            btn.disabled = input.disabled = true;
-            status.style.color = "var(--text-secondary)";
-            status.innerText = "Deploying scanner...";
-            
-            try {
-                const scanRes = await fetch(`/api/scan/${encodeURIComponent(domain)}`, { method: 'POST' });
-                if (!scanRes.ok) throw new Error("Could not initialize scan");
-                const taskId = (await scanRes.json()).task_id;
-                
-                const poll = setInterval(async () => {
-                    const tRes = await fetch(`/api/task/${taskId}`);
-                    const tData = await tRes.json();
-                    
-                    if (tData.status === "SUCCESS") {
-                        clearInterval(poll);
-                        status.style.color = "var(--success)";
-                        status.innerText = "✓ Analysis Complete";
-                        await fetchResults(domain);
-                        loadHistory();
-                        btn.disabled = input.disabled = false;
-                    } else if (tData.status === "FAILURE") {
-                        clearInterval(poll);
-                        throw new Error("Worker failed");
-                    } else {
-                        status.innerText = "Mapping assets & vulnerabilities...";
-                    }
-                }, 3000);
-            } catch (error) {
-                status.style.color = "var(--error)";
-                status.innerText = error.message;
-                btn.disabled = input.disabled = false;
-            }
-        }
+        status.style.color = "var(--text-secondary)";
+        status.innerText = "Extracting metadata...";
 
-        async function fetchResults(domain) {
-            const response = await fetch(`/api/results/${encodeURIComponent(domain)}`);
-            const data = await response.json();
-            
-            document.getElementById('resultsCard').style.display = 'block';
-            document.getElementById('domainTitle').innerText = `${data.domain}`;
-            
-            const tbody = document.querySelector('#subdomainTable tbody');
-            tbody.innerHTML = '';
-            
-            if (data.services.length) {
-                data.services.forEach(svc => {
-                    tbody.insertAdjacentHTML('beforeend', `<tr>
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        try {
+          const res = await fetch("/api/exif", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await res.json();
+          if (!res.ok || data.error) throw new Error(data.detail || data.error);
+
+          status.style.color = "var(--text-main)";
+          let details = `<span style="color:var(--success)">✓ Extraction Complete</span><br>`;
+          if (data.exif.Software)
+            details += `<strong style="color:var(--error)">⚠️ Edited with ${data.exif.Software}</strong><br>`;
+          if (data.exif.LensModel)
+            details += `<strong>Lens:</strong> ${data.exif.LensModel}<br>`;
+          ["Make", "Model", "DateTime"].forEach((t) => {
+            if (data.exif[t])
+              details += `<strong>${t}:</strong> ${data.exif[t]}<br>`;
+          });
+          if (data.gps && data.gps.maps_url)
+            details += `<a href="${data.gps.maps_url}" target="_blank" style="color:var(--accent); font-weight:600; text-decoration:none;">📍 View on Map</a>`;
+          status.innerHTML = details;
+        } catch (err) {
+          status.style.color = "var(--error)";
+          status.innerText = `Error: ${err.message}`;
+        }
+      }
+
+      async function loadHistory() {
+        try {
+          const res = await fetch("/api/domains");
+          const data = await res.json();
+          const bar = document.getElementById("historyBar");
+          if (data.domains.length) {
+            bar.innerHTML = data.domains
+              .slice(0, 3)
+              .map(
+                (d) =>
+                  `<span class="pill" onclick="fetchResults('${d.domain}')">${d.domain}</span>`,
+              )
+              .join("");
+          }
+        } catch (_) {}
+      }
+
+      async function runScan() {
+        const input = document.getElementById("domainInput");
+        const domain = input.value
+          .trim()
+          .toLowerCase()
+          .replace(/^https?:\/\//, "")
+          .split("/")[0];
+        if (!domain) return;
+
+        const status = document.getElementById("scanStatus");
+        const btn = document.getElementById("scanBtn");
+        btn.disabled = input.disabled = true;
+        status.style.color = "var(--text-secondary)";
+        status.innerText = "Deploying scanner...";
+
+        try {
+          const scanRes = await fetch(
+            `/api/scan/${encodeURIComponent(domain)}`,
+            { method: "POST" },
+          );
+          if (!scanRes.ok) throw new Error("Could not initialize scan");
+          const taskId = (await scanRes.json()).task_id;
+
+          const poll = setInterval(async () => {
+            const tRes = await fetch(`/api/task/${taskId}`);
+            const tData = await tRes.json();
+
+            if (tData.status === "SUCCESS") {
+              clearInterval(poll);
+              status.style.color = "var(--success)";
+              status.innerText = "✓ Analysis Complete";
+              await fetchResults(domain);
+              loadHistory();
+              btn.disabled = input.disabled = false;
+            } else if (tData.status === "FAILURE") {
+              clearInterval(poll);
+              throw new Error("Worker failed");
+            } else {
+              status.innerText = "Mapping assets & vulnerabilities...";
+            }
+          }, 3000);
+        } catch (error) {
+          status.style.color = "var(--error)";
+          status.innerText = error.message;
+          btn.disabled = input.disabled = false;
+        }
+      }
+
+      async function fetchResults(domain) {
+        const response = await fetch(
+          `/api/results/${encodeURIComponent(domain)}`,
+        );
+        const data = await response.json();
+
+        document.getElementById("resultsCard").style.display = "block";
+        document.getElementById("domainTitle").innerText = `${data.domain}`;
+
+        const tbody = document.querySelector("#subdomainTable tbody");
+        tbody.innerHTML = "";
+
+        if (data.services.length) {
+          data.services.forEach((svc) => {
+            tbody.insertAdjacentHTML(
+              "beforeend",
+              `<tr>
                         <td><strong>${svc.host}</strong></td>
                         <td><span class="badge-port">${svc.port} / ${svc.protocol.toUpperCase()}</span></td>
                         <td style="color:var(--text-secondary); font-family:monospace; font-size:0.8rem;">${svc.banner}</td>
-                    </tr>`);
-                });
-            } else {
-                data.subdomains.forEach(sub => tbody.insertAdjacentHTML('beforeend', `<tr><td><strong>${sub}</strong></td><td>-</td><td style="color:var(--text-secondary);">Subdomain found</td></tr>`));
-            }
-            
-            const ctx = document.getElementById('portChart').getContext('2d');
-            if (myChart) myChart.destroy();
-            const keys = Object.keys(data.open_ports);
-            myChart = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: keys.length ? keys : ['No Ports'],
-                    datasets: [{
-                        data: keys.length ? Object.values(data.open_ports) : [1],
-                        backgroundColor: keys.length ? ['#409CFF', '#5E5CE6', '#32D74B', '#FF453A'] : ['#2C2C2E'],
-                        borderWidth: 0
-                    }]
-                },
-                options: { maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'right', labels: { color: document.body.getAttribute('data-theme') === 'dark' ? '#98989D' : '#86868B'} } } }
-            });
+                    </tr>`,
+            );
+          });
+        } else {
+          data.subdomains.forEach((sub) =>
+            tbody.insertAdjacentHTML(
+              "beforeend",
+              `<tr><td><strong>${sub}</strong></td><td>-</td><td style="color:var(--text-secondary);">Subdomain found</td></tr>`,
+            ),
+          );
         }
-        
-        loadHistory();
+
+        const ctx = document.getElementById("portChart").getContext("2d");
+        if (myChart) myChart.destroy();
+        const keys = Object.keys(data.open_ports);
+        const isMobile = window.innerWidth <= 640;
+
+        myChart = new Chart(ctx, {
+          type: "doughnut",
+          data: {
+            labels: keys.length ? keys : ["No Ports"],
+            datasets: [
+              {
+                data: keys.length ? Object.values(data.open_ports) : [1],
+                backgroundColor: keys.length
+                  ? ["#409CFF", "#5E5CE6", "#32D74B", "#FF453A"]
+                  : ["#2C2C2E"],
+                borderWidth: 0,
+              },
+            ],
+          },
+          options: {
+            maintainAspectRatio: false,
+            cutout: "75%",
+            plugins: {
+              legend: {
+                position: isMobile ? "bottom" : "right",
+                labels: {
+                  boxWidth: 12,
+                  padding: 12,
+                  color:
+                    document.body.getAttribute("data-theme") === "dark"
+                      ? "#98989D"
+                      : "#86868B",
+                },
+              },
+            },
+          },
+        });
+      }
+
+      loadHistory();
     </script>
-</body>
+  </body>
 </html>
