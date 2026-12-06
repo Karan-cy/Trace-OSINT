@@ -1,0 +1,6 @@
+
+.env
+*.db
+celerybeat-schedule
+__pycache__/
+venv/
