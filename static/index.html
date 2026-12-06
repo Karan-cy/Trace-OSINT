@@ -350,15 +350,33 @@
       }
 
       @media (max-width: 768px) {
-        .dashboard-grid {
-          grid-template-columns: 1fr;
+        /* Force all grids and tool cards to stack in 1 column */
+        .dashboard-grid, 
+        .grid, 
+        .tool-grid {
+          grid-template-columns: 1fr !important;
+          display: grid !important;
         }
-      }
 
-      @media (max-width: 640px) {
-        th:nth-child(2),
-        td:nth-child(2) {
-          width: 82px;
+        /* Prevent cards from stretching wider than the screen */
+        .card, 
+        .panel, 
+        .tool-card {
+          min-width: 0 !important;
+          width: 100%;
+        }
+
+        /* Stack the header and export buttons cleanly */
+        .results-header {
+          flex-direction: column !important;
+          align-items: flex-start !important;
+          gap: 1rem;
+        }
+
+        /* Lock the body width so it doesn't zoom out into black space */
+        html, body {
+          max-width: 100vw;
+          overflow-x: hidden;
         }
         
         .navbar {
@@ -367,79 +385,13 @@
           gap: 0.5rem;
         }
 
-        .navbar h1 {
-          font-size: 1.25rem;
-        }
-
-        .nav-controls {
-          width: 100%;
-          justify-content: space-between;
-          gap: 0.5rem;
-        }
-
-        .attribution {
-          gap: 0.5rem;
-          font-size: 0.78rem;
-        }
-
-        .nav-divider {
-          display: none;
-        }
-
-        .theme-toggle {
-          padding: 0.35rem 0.75rem;
-          font-size: 0.78rem;
-        }
-
-        .container {
-          margin: 1.25rem auto;
-          padding: 0 0.85rem;
-        }
-
-        .card {
-          padding: 1.1rem;
-          border-radius: 16px;
-        }
-
-        .input-group {
-          padding: 0.2rem 0.2rem 0.2rem 0.85rem;
-        }
-
-        .input-group input {
-          font-size: 0.85rem;
-        }
-
-        .input-group button {
-          padding: 0.55rem 0.85rem;
-          font-size: 0.82rem;
-        }
-
-        .results-header {
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 0.6rem;
-        }
-
-        .results-header > div {
-          display: flex;
-          gap: 0.5rem;
-          flex-wrap: wrap;
-        }
-
-        th,
-        td {
-          padding: 0.55rem 0.45rem;
-          font-size: 0.78rem;
-          overflow-wrap: anywhere;
-          word-break: break-word;
-        }
-
-        .badge-port {
-          font-size: 0.72rem;
-          padding: 0.15rem 0.4rem;
-          white-space: nowrap;
+        /* Keep the table columns compact */
+        th:nth-child(2),
+        td:nth-child(2) {
+          width: 82px;
         }
       }
+      
     </style>
   </head>
   <body data-theme="dark">
