@@ -10,16 +10,6 @@
     />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-      .chart-container,
-      .table-wrap {
-        max-width: 100%;
-        overflow-x: auto;
-      }
-      .table-wrap table {
-        table-layout: fixed;
-        width: 100%;
-      }
-
       :root {
         /* Light Theme */
         --bg-color: #f5f5f7;
@@ -30,6 +20,7 @@
         --accent: #0071e3;
         --accent-hover: #0077ed;
         --accent-extra: #5e5ce6;
+        --badge-port-text: #4b49c9;
         --btn-bg: #e8f0fe;
         --error: #ff3b30;
         --success: #34c759;
@@ -49,10 +40,11 @@
         --accent: #409cff;
         --accent-hover: #6eb4ff;
         --accent-extra: #5e5ce6;
+        --badge-port-text: #9c9aff;
         --btn-bg: #1a2b4c;
         --error: #ff453a;
         --success: #32d74b;
-        --border: rgba(255, 255, 255, 0.05);
+        --border: rgba(255, 255, 255, 0.08);
         --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
       }
 
@@ -60,6 +52,12 @@
       *::before,
       *::after {
         box-sizing: border-box;
+      }
+
+      html,
+      body {
+        max-width: 100vw;
+        overflow-x: hidden;
       }
 
       body,
@@ -70,6 +68,7 @@
       table,
       td,
       th,
+      pre,
       svg {
         transition:
           background-color 0.3s ease,
@@ -86,7 +85,6 @@
         margin: 0;
         padding: 0 0 4rem;
         -webkit-font-smoothing: antialiased;
-        overflow-x: hidden;
       }
 
       .navbar {
@@ -117,6 +115,7 @@
         align-items: center;
         gap: 1.5rem;
       }
+
       .attribution {
         display: flex;
         align-items: center;
@@ -125,30 +124,36 @@
         font-weight: 500;
         color: var(--text-secondary);
       }
+
       .attribution strong {
         color: var(--text-main);
         font-weight: 700;
       }
+
       .social-links {
         display: flex;
         align-items: center;
         gap: 0.75rem;
       }
+
       .social-links a {
         color: var(--text-secondary);
         display: flex;
         align-items: center;
         text-decoration: none;
       }
+
       .social-links a:hover {
         color: var(--text-main);
         transform: scale(1.05);
       }
+
       .social-links svg {
         width: 18px;
         height: 18px;
         fill: currentColor;
       }
+
       .nav-divider {
         width: 1px;
         height: 24px;
@@ -172,9 +177,10 @@
         margin: 3rem auto;
         padding: 0 1.5rem;
       }
+
       .grid-3 {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
         gap: 1.5rem;
       }
 
@@ -189,11 +195,13 @@
         min-width: 0;
         max-width: 100%;
       }
+
       .card h3 {
         margin: 0 0 0.5rem 0;
         font-size: 1.15rem;
         font-weight: 600;
       }
+
       .card p.desc {
         color: var(--text-secondary);
         font-size: 0.9rem;
@@ -211,6 +219,7 @@
         border: 1px solid var(--border);
         width: 100%;
       }
+
       .input-group input {
         flex: 1;
         min-width: 0;
@@ -221,6 +230,7 @@
         outline: none;
         color: var(--text-main);
       }
+
       .input-group button {
         background: var(--btn-bg);
         color: var(--accent);
@@ -233,6 +243,7 @@
         white-space: nowrap;
         flex-shrink: 0;
       }
+
       .input-group button:hover:not(:disabled) {
         background: var(--accent);
         color: #ffffff;
@@ -241,6 +252,7 @@
       input[type="file"] {
         display: none;
       }
+
       .file-label {
         flex: 1;
         min-width: 0;
@@ -252,6 +264,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+
       .status-text {
         margin-top: 1.2rem;
         font-size: 0.85rem;
@@ -266,6 +279,7 @@
         margin-top: 3rem;
         display: none;
       }
+
       .results-header {
         display: flex;
         justify-content: space-between;
@@ -273,6 +287,12 @@
         gap: 1rem;
         flex-wrap: wrap;
         margin-bottom: 1.5rem;
+      }
+
+      .export-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
       }
 
       .export-btn {
@@ -285,6 +305,7 @@
         font-weight: 600;
         cursor: pointer;
       }
+
       .export-btn:hover {
         background: var(--input-bg);
       }
@@ -295,10 +316,15 @@
         gap: 1.5rem;
       }
 
-      .chart-container,
-      .table-wrap {
+      .dashboard-grid > .card {
+        min-width: 0;
+      }
+
+      .chart-container {
+        position: relative;
+        height: 220px;
+        width: 100%;
         max-width: 100%;
-        overflow-x: auto;
       }
 
       .pill-container {
@@ -307,6 +333,7 @@
         flex-wrap: wrap;
         gap: 0.5rem;
       }
+
       .pill {
         background: var(--btn-bg);
         color: var(--accent);
@@ -316,82 +343,249 @@
         font-weight: 600;
         cursor: pointer;
       }
+
       .pill:hover {
         background: var(--accent);
-        color: #fff;
+        color: #ffffff;
       }
 
-      table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      th,
-      td {
-        padding: 0.8rem;
-        text-align: left;
-        border-bottom: 1px solid var(--border);
+      /* --- Discovered Assets Table: Desktop (>768px) --- */
+      .assets-card-title {
+        color: var(--text-secondary);
+        margin: 0 0 1rem 0;
         font-size: 0.9rem;
+        font-weight: 600;
       }
-      th {
+
+      .assets-table-wrap {
+        width: 100%;
+        max-width: 100%;
+        max-height: 360px;
+        overflow-x: auto;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .assets-table {
+        width: 100%;
+        min-width: 560px;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+
+      .assets-table th,
+      .assets-table td {
+        padding: 0.85rem 0.9rem;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.875rem;
+      }
+
+      .assets-table th {
+        position: sticky;
+        top: 0;
+        background: var(--card-bg);
         color: var(--text-secondary);
         font-weight: 600;
         text-transform: uppercase;
-        font-size: 0.75rem;
-        letter-spacing: 0.5px;
+        font-size: 0.72rem;
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+        z-index: 1;
       }
-      .badge-port {
-        background: color-mix(in srgb, var(--accent-extra) 15%, transparent);
-        color: var(--accent-extra);
-        padding: 0.2rem 0.6rem;
-        border-radius: 6px;
+
+      .assets-table .col-asset {
+        width: 30%;
+      }
+
+      .assets-table .col-port {
+        width: 22%;
+      }
+
+      .assets-table .col-banner {
+        width: 48%;
+      }
+
+      .asset-host {
+        display: block;
+        color: var(--text-main);
         font-weight: 600;
-        font-family: ui-monospace, monospace;
-        font-size: 0.8rem;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+        word-break: break-all;
       }
 
+      .badge-port {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        flex-shrink: 0;
+        background: color-mix(in srgb, var(--accent-extra) 18%, transparent);
+        color: var(--badge-port-text);
+        border: 1px solid
+          color-mix(in srgb, var(--accent-extra) 35%, transparent);
+        padding: 0.25rem 0.6rem;
+        border-radius: 7px;
+        font-weight: 600;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.78rem;
+        line-height: 1.2;
+      }
+
+      .badge-port.badge-muted {
+        background: color-mix(in srgb, var(--text-secondary) 14%, transparent);
+        color: var(--text-secondary);
+        border-color: var(--border);
+      }
+
+      .banner-block {
+        margin: 0;
+        width: 100%;
+        max-width: 100%;
+        padding: 0.6rem 0.75rem;
+        border-radius: 10px;
+        background: var(--input-bg);
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.78rem;
+        line-height: 1.45;
+        white-space: pre;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(152, 152, 157, 0.35) transparent;
+      }
+
+      /* --- Mobile Layout & Stacked Asset Cards (<=768px) --- */
       @media (max-width: 768px) {
-        /* Force all grids and tool cards to stack in 1 column */
-        .dashboard-grid, 
-        .grid, 
-        .tool-grid {
-          grid-template-columns: 1fr !important;
-          display: grid !important;
-        }
-
-        /* Prevent cards from stretching wider than the screen */
-        .card, 
-        .panel, 
-        .tool-card {
-          min-width: 0 !important;
-          width: 100%;
-        }
-
-        /* Stack the header and export buttons cleanly */
-        .results-header {
-          flex-direction: column !important;
-          align-items: flex-start !important;
-          gap: 1rem;
-        }
-
-        /* Lock the body width so it doesn't zoom out into black space */
-        html, body {
-          max-width: 100vw;
-          overflow-x: hidden;
-        }
-        
         .navbar {
-          padding: 0.75rem 1rem;
+          padding: 0.85rem 1rem;
           flex-wrap: wrap;
           gap: 0.5rem;
         }
 
-        /* Keep the table columns compact */
-        th:nth-child(2),
-        td:nth-child(2) {
-          width: 82px;
+        .nav-controls {
+          gap: 0.65rem;
+          flex-wrap: wrap;
+        }
+
+        .attribution {
+          gap: 0.5rem;
+          font-size: 0.8rem;
+        }
+
+        .nav-divider {
+          display: none;
+        }
+
+        .container {
+          margin: 1.5rem auto;
+          padding: 0 1rem;
+        }
+
+        .dashboard-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .card {
+          min-width: 0;
+          width: 100%;
+          padding: 1.25rem;
+          border-radius: 16px;
+        }
+
+        .results-header {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0.75rem;
+        }
+
+        .assets-table-wrap {
+          max-height: none;
+          overflow: visible;
+        }
+
+        .assets-table {
+          display: block;
+          width: 100%;
+          min-width: 0;
+        }
+
+        .assets-table thead {
+          display: none;
+        }
+
+        .assets-table tbody {
+          display: flex;
+          flex-direction: column;
+          gap: 0.85rem;
+          width: 100%;
+        }
+
+        .assets-table tbody tr {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-areas:
+            "asset port"
+            "banner banner";
+          align-items: start;
+          gap: 0.65rem 0.75rem;
+          width: 100%;
+          padding: 0.95rem;
+          border-radius: 14px;
+          background: color-mix(in srgb, var(--bg-color) 55%, var(--card-bg));
+          border: 1px solid var(--border);
+        }
+
+        .assets-table tbody td {
+          display: block;
+          width: auto;
+          min-width: 0;
+          padding: 0;
+          border: none;
+        }
+
+        .assets-table tbody td.col-asset {
+          grid-area: asset;
+          align-self: center;
+        }
+
+        .assets-table tbody td.col-port {
+          grid-area: port;
+          justify-self: end;
+          align-self: start;
+        }
+
+        .assets-table tbody td.col-banner {
+          grid-area: banner;
+          width: 100%;
+          padding-top: 0.65rem;
+          border-top: 1px solid var(--border);
+        }
+
+        .assets-table tbody td.col-banner::before {
+          content: attr(data-label);
+          display: block;
+          margin-bottom: 0.4rem;
+          font-size: 0.68rem;
+          font-weight: 600;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          color: var(--text-secondary);
+        }
+
+        .asset-host {
+          font-size: 0.92rem;
+        }
+
+        .banner-block {
+          padding: 0.7rem 0.8rem;
+          font-size: 0.76rem;
         }
       }
-      
     </style>
   </head>
   <body data-theme="dark">
@@ -405,6 +599,7 @@
             <a
               href="https://github.com/Karan-Cy"
               target="_blank"
+              rel="noopener noreferrer"
               title="GitHub Portfolio"
             >
               <svg viewBox="0 0 24 24">
@@ -417,6 +612,7 @@
             <a
               href="https://www.linkedin.com/in/ksmalhari05/"
               target="_blank"
+              rel="noopener noreferrer"
               title="LinkedIn Profile"
             >
               <svg viewBox="0 0 24 24">
@@ -501,9 +697,13 @@
           <h2 id="domainTitle" style="margin: 0; font-weight: 600">
             Threat Intelligence
           </h2>
-          <div>
-            <button class="export-btn">Export JSON</button>
-            <button class="export-btn">Export CSV</button>
+          <div class="export-actions">
+            <button class="export-btn" onclick="exportReport('json')">
+              Export JSON
+            </button>
+            <button class="export-btn" onclick="exportReport('csv')">
+              Export CSV
+            </button>
           </div>
         </div>
 
@@ -518,30 +718,20 @@
             >
               Exposed Services
             </h3>
-            <div
-              class="chart-container"
-              style="position: relative; height: 220px; width: 100%"
-            >
+            <div class="chart-container">
               <canvas id="portChart"></canvas>
             </div>
           </div>
-          <div class="card">
-            <h3
-              style="
-                color: var(--text-secondary);
-                margin-bottom: 0.5rem;
-                font-size: 0.9rem;
-              "
-            >
-              Discovered Assets
-            </h3>
-            <div class="table-wrap" style="max-height: 250px; overflow-y: auto">
-              <table id="subdomainTable">
+
+          <div class="card assets-card">
+            <h3 class="assets-card-title">Discovered Assets</h3>
+            <div class="assets-table-wrap">
+              <table id="subdomainTable" class="assets-table">
                 <thead>
                   <tr>
-                    <th>Target Asset</th>
-                    <th>Port/Proto</th>
-                    <th>Service Banner</th>
+                    <th class="col-asset">Target Asset</th>
+                    <th class="col-port">Port/Proto</th>
+                    <th class="col-banner">Service Banner</th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -553,6 +743,18 @@
     </div>
 
     <script>
+      let myChart = null;
+      let currentReportData = null;
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
       function toggleTheme() {
         const body = document.body;
         const btn = document.getElementById("themeBtn");
@@ -565,10 +767,53 @@
           btn.innerText = "☀️ Light Mode";
           Chart.defaults.color = "#98989D";
         }
-        if (myChart) myChart.update();
+        if (myChart) {
+          myChart.options.plugins.legend.labels.color =
+            body.getAttribute("data-theme") === "dark" ? "#98989D" : "#86868B";
+          myChart.update();
+        }
       }
 
-      let myChart = null;
+      function exportReport(format) {
+        if (!currentReportData) return;
+        const domain = currentReportData.domain || "trace-report";
+        let content = "";
+        let mimeType = "application/json";
+
+        if (format === "json") {
+          content = JSON.stringify(currentReportData, null, 2);
+        } else {
+          mimeType = "text/csv";
+          const rows = [["Target Asset", "Port", "Protocol", "Service Banner"]];
+          if (currentReportData.services && currentReportData.services.length) {
+            currentReportData.services.forEach((svc) => {
+              rows.push([
+                svc.host || "",
+                svc.port || "",
+                (svc.protocol || "TCP").toUpperCase(),
+                (svc.banner || "").replace(/\r?\n/g, " "),
+              ]);
+            });
+          } else if (currentReportData.subdomains) {
+            currentReportData.subdomains.forEach((sub) => {
+              rows.push([sub, "-", "-", "Subdomain discovered"]);
+            });
+          }
+          content = rows
+            .map((r) =>
+              r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
+            )
+            .join("\n");
+        }
+
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${domain}-osint.${format}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
 
       document
         .getElementById("domainInput")
@@ -602,12 +847,12 @@
 
           status.style.color = "var(--text-main)";
           status.innerHTML = `
-                    <span style="color:var(--success)">✓ Match Found</span><br>
-                    <strong>Location:</strong> ${data.location}<br>
-                    <strong>Carrier:</strong> ${data.carrier}<br>
-                    <strong>Line Type:</strong> <span style="${data.line_type.includes("VoIP") ? "color:var(--error); font-weight:bold;" : ""}">${data.line_type}</span><br>
-                    <strong>Local Time:</strong> ${data.timezones}
-                `;
+            <span style="color:var(--success)">✓ Match Found</span><br>
+            <strong>Location:</strong> ${escapeHtml(data.location)}<br>
+            <strong>Carrier:</strong> ${escapeHtml(data.carrier)}<br>
+            <strong>Line Type:</strong> <span style="${String(data.line_type).includes("VoIP") ? "color:var(--error); font-weight:bold;" : ""}">${escapeHtml(data.line_type)}</span><br>
+            <strong>Local Time:</strong> ${escapeHtml(data.timezones)}
+          `;
         } catch (err) {
           status.style.color = "var(--error)";
           status.innerText = `Error: ${err.message}`;
@@ -636,15 +881,15 @@
           status.style.color = "var(--text-main)";
           let details = `<span style="color:var(--success)">✓ Extraction Complete</span><br>`;
           if (data.exif.Software)
-            details += `<strong style="color:var(--error)">⚠️ Edited with ${data.exif.Software}</strong><br>`;
+            details += `<strong style="color:var(--error)">⚠️ Edited with ${escapeHtml(data.exif.Software)}</strong><br>`;
           if (data.exif.LensModel)
-            details += `<strong>Lens:</strong> ${data.exif.LensModel}<br>`;
+            details += `<strong>Lens:</strong> ${escapeHtml(data.exif.LensModel)}<br>`;
           ["Make", "Model", "DateTime"].forEach((t) => {
             if (data.exif[t])
-              details += `<strong>${t}:</strong> ${data.exif[t]}<br>`;
+              details += `<strong>${t}:</strong> ${escapeHtml(data.exif[t])}<br>`;
           });
           if (data.gps && data.gps.maps_url)
-            details += `<a href="${data.gps.maps_url}" target="_blank" style="color:var(--accent); font-weight:600; text-decoration:none;">📍 View on Map</a>`;
+            details += `<a href="${escapeHtml(data.gps.maps_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-weight:600; text-decoration:none;">📍 View on Map</a>`;
           status.innerHTML = details;
         } catch (err) {
           status.style.color = "var(--error)";
@@ -657,12 +902,12 @@
           const res = await fetch("/api/domains");
           const data = await res.json();
           const bar = document.getElementById("historyBar");
-          if (data.domains.length) {
+          if (data.domains && data.domains.length) {
             bar.innerHTML = data.domains
               .slice(0, 3)
               .map(
                 (d) =>
-                  `<span class="pill" onclick="fetchResults('${d.domain}')">${d.domain}</span>`,
+                  `<span class="pill" onclick="fetchResults('${escapeHtml(d.domain)}')">${escapeHtml(d.domain)}</span>`,
               )
               .join("");
           }
@@ -693,21 +938,30 @@
           const taskId = (await scanRes.json()).task_id;
 
           const poll = setInterval(async () => {
-            const tRes = await fetch(`/api/task/${taskId}`);
-            const tData = await tRes.json();
+            try {
+              const tRes = await fetch(`/api/task/${taskId}`);
+              const tData = await tRes.json();
 
-            if (tData.status === "SUCCESS") {
+              if (tData.status === "SUCCESS") {
+                clearInterval(poll);
+                status.style.color = "var(--success)";
+                status.innerText = "✓ Analysis Complete";
+                await fetchResults(domain);
+                loadHistory();
+                btn.disabled = input.disabled = false;
+              } else if (tData.status === "FAILURE") {
+                clearInterval(poll);
+                status.style.color = "var(--error)";
+                status.innerText = "Worker failed";
+                btn.disabled = input.disabled = false;
+              } else {
+                status.innerText = "Mapping assets & vulnerabilities...";
+              }
+            } catch (err) {
               clearInterval(poll);
-              status.style.color = "var(--success)";
-              status.innerText = "✓ Analysis Complete";
-              await fetchResults(domain);
-              loadHistory();
+              status.style.color = "var(--error)";
+              status.innerText = err.message;
               btn.disabled = input.disabled = false;
-            } else if (tData.status === "FAILURE") {
-              clearInterval(poll);
-              throw new Error("Worker failed");
-            } else {
-              status.innerText = "Mapping assets & vulnerabilities...";
             }
           }, 3000);
         } catch (error) {
@@ -722,6 +976,7 @@
           `/api/results/${encodeURIComponent(domain)}`,
         );
         const data = await response.json();
+        currentReportData = data;
 
         document.getElementById("resultsCard").style.display = "block";
         document.getElementById("domainTitle").innerText = `${data.domain}`;
@@ -729,30 +984,67 @@
         const tbody = document.querySelector("#subdomainTable tbody");
         tbody.innerHTML = "";
 
-        if (data.services.length) {
+        if (data.services && data.services.length) {
           data.services.forEach((svc) => {
+            const host = escapeHtml(svc.host);
+            const portProto = escapeHtml(
+              `${svc.port} / ${String(svc.protocol || "TCP").toUpperCase()}`,
+            );
+            const banner = escapeHtml(svc.banner || "No banner returned");
+
             tbody.insertAdjacentHTML(
               "beforeend",
               `<tr>
-                        <td><strong>${svc.host}</strong></td>
-                        <td><span class="badge-port">${svc.port} / ${svc.protocol.toUpperCase()}</span></td>
-                        <td style="color:var(--text-secondary); font-family:monospace; font-size:0.8rem;">${svc.banner}</td>
-                    </tr>`,
+                <td class="col-asset">
+                  <span class="asset-host">${host}</span>
+                </td>
+                <td class="col-port">
+                  <span class="badge-port">${portProto}</span>
+                </td>
+                <td class="col-banner" data-label="Service Banner">
+                  <pre class="banner-block">${banner}</pre>
+                </td>
+              </tr>`,
+            );
+          });
+        } else if (data.subdomains && data.subdomains.length) {
+          data.subdomains.forEach((sub) => {
+            tbody.insertAdjacentHTML(
+              "beforeend",
+              `<tr>
+                <td class="col-asset">
+                  <span class="asset-host">${escapeHtml(sub)}</span>
+                </td>
+                <td class="col-port">
+                  <span class="badge-port badge-muted">NO PORTS</span>
+                </td>
+                <td class="col-banner" data-label="Service Banner">
+                  <pre class="banner-block">Subdomain discovered (no open services)</pre>
+                </td>
+              </tr>`,
             );
           });
         } else {
-          data.subdomains.forEach((sub) =>
-            tbody.insertAdjacentHTML(
-              "beforeend",
-              `<tr><td><strong>${sub}</strong></td><td>-</td><td style="color:var(--text-secondary);">Subdomain found</td></tr>`,
-            ),
+          tbody.insertAdjacentHTML(
+            "beforeend",
+            `<tr>
+              <td class="col-asset">
+                <span class="asset-host">No assets discovered</span>
+              </td>
+              <td class="col-port">
+                <span class="badge-port badge-muted">—</span>
+              </td>
+              <td class="col-banner" data-label="Service Banner">
+                <pre class="banner-block">No active subdomains or exposed services found.</pre>
+              </td>
+            </tr>`,
           );
         }
 
         const ctx = document.getElementById("portChart").getContext("2d");
         if (myChart) myChart.destroy();
-        const keys = Object.keys(data.open_ports);
-        const isMobile = window.innerWidth <= 640;
+        const keys = Object.keys(data.open_ports || {});
+        const isMobile = window.innerWidth <= 768;
 
         myChart = new Chart(ctx, {
           type: "doughnut",
