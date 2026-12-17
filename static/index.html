@@ -57,7 +57,7 @@
       html,
       body {
         max-width: 100vw;
-        overflow-x: hidden;
+        overflow-x: clip;
       }
 
       body,
@@ -192,8 +192,11 @@
         display: flex;
         flex-direction: column;
         border: 1px solid var(--border);
+        box-sizing: border-box;
+        width: 100%;
         min-width: 0;
         max-width: 100%;
+        overflow: hidden;
       }
 
       .card h3 {
@@ -409,11 +412,12 @@
 
       .asset-host {
         display: block;
+        width: 100%;
         color: var(--text-main);
         font-weight: 600;
-        line-height: 1.35;
-        overflow-wrap: anywhere;
-        word-break: break-all;
+        line-height: 1.4;
+        overflow-wrap: break-word;
+        word-break: break-word;
       }
 
       .badge-port {
@@ -429,7 +433,8 @@
         padding: 0.25rem 0.6rem;
         border-radius: 7px;
         font-weight: 600;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.78rem;
         line-height: 1.2;
       }
@@ -441,6 +446,8 @@
       }
 
       .banner-block {
+        display: block;
+        box-sizing: border-box;
         margin: 0;
         width: 100%;
         max-width: 100%;
@@ -449,7 +456,8 @@
         background: var(--input-bg);
         border: 1px solid var(--border);
         color: var(--text-secondary);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.78rem;
         line-height: 1.45;
         white-space: pre;
@@ -490,27 +498,34 @@
           grid-template-columns: 1fr;
         }
 
-        .card {
-          min-width: 0;
-          width: 100%;
-          padding: 1.25rem;
-          border-radius: 16px;
-        }
-
         .results-header {
           flex-direction: column;
           align-items: flex-start;
           gap: 0.75rem;
         }
 
+        .card,
+        .assets-card {
+          box-sizing: border-box;
+          width: 100%;
+          max-width: 100%;
+          min-width: 0;
+          overflow: hidden;
+          padding: 1.25rem;
+          border-radius: 16px;
+        }
+
         .assets-table-wrap {
           max-height: none;
-          overflow: visible;
+          width: 100%;
+          max-width: 100%;
+          overflow: hidden;
         }
 
         .assets-table {
           display: block;
           width: 100%;
+          max-width: 100%;
           min-width: 0;
         }
 
@@ -523,45 +538,60 @@
           flex-direction: column;
           gap: 0.85rem;
           width: 100%;
+          max-width: 100%;
         }
 
+        /* Stack Domain -> Port Badge -> Service Banner vertically inside each card */
         .assets-table tbody tr {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) auto;
-          grid-template-areas:
-            "asset port"
-            "banner banner";
-          align-items: start;
-          gap: 0.65rem 0.75rem;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 8px;
+          box-sizing: border-box;
           width: 100%;
+          max-width: 100%;
           padding: 0.95rem;
           border-radius: 14px;
           background: color-mix(in srgb, var(--bg-color) 55%, var(--card-bg));
           border: 1px solid var(--border);
+          overflow: hidden;
         }
 
         .assets-table tbody td {
           display: block;
-          width: auto;
+          box-sizing: border-box;
           min-width: 0;
+          max-width: 100%;
           padding: 0;
           border: none;
         }
 
+        /* 1. Full-width domain on top */
         .assets-table tbody td.col-asset {
-          grid-area: asset;
-          align-self: center;
-        }
-
-        .assets-table tbody td.col-port {
-          grid-area: port;
-          justify-self: end;
-          align-self: start;
-        }
-
-        .assets-table tbody td.col-banner {
-          grid-area: banner;
           width: 100%;
+        }
+
+        .asset-host {
+          width: 100%;
+          font-size: 0.9rem;
+          overflow-wrap: break-word;
+          word-break: break-word;
+        }
+
+        /* 2. Port / NO PORTS badge cleanly below the domain */
+        .assets-table tbody td.col-port {
+          width: auto;
+          max-width: 100%;
+        }
+
+        .badge-port {
+          white-space: nowrap;
+        }
+
+        /* 3. Scrollable Service Banner block at the bottom */
+        .assets-table tbody td.col-banner {
+          width: 100%;
+          margin-top: 4px;
           padding-top: 0.65rem;
           border-top: 1px solid var(--border);
         }
@@ -577,13 +607,12 @@
           color: var(--text-secondary);
         }
 
-        .asset-host {
-          font-size: 0.92rem;
-        }
-
         .banner-block {
+          width: 100%;
+          max-width: 100%;
           padding: 0.7rem 0.8rem;
           font-size: 0.76rem;
+          overflow-x: auto;
         }
       }
     </style>
@@ -745,6 +774,9 @@
     <script>
       let myChart = null;
       let currentReportData = null;
+      let activePollInterval = null;
+
+      Chart.defaults.color = "#98989D";
 
       function escapeHtml(str) {
         return String(str ?? "")
@@ -755,10 +787,25 @@
           .replace(/'/g, "&#39;");
       }
 
+      async function parseJsonSafe(res) {
+        const text = await res.text();
+        try {
+          return JSON.parse(text);
+        } catch {
+          throw new Error(
+            res.ok
+              ? "Invalid response from server"
+              : `Server error (${res.status})`,
+          );
+        }
+      }
+
       function toggleTheme() {
         const body = document.body;
         const btn = document.getElementById("themeBtn");
-        if (body.getAttribute("data-theme") === "dark") {
+        const isDark = body.getAttribute("data-theme") === "dark";
+
+        if (isDark) {
           body.removeAttribute("data-theme");
           btn.innerText = "🌙 Dark Mode";
           Chart.defaults.color = "#86868B";
@@ -767,41 +814,50 @@
           btn.innerText = "☀️ Light Mode";
           Chart.defaults.color = "#98989D";
         }
+
         if (myChart) {
-          myChart.options.plugins.legend.labels.color =
-            body.getAttribute("data-theme") === "dark" ? "#98989D" : "#86868B";
+          myChart.options.plugins.legend.labels.color = isDark
+            ? "#86868B"
+            : "#98989D";
           myChart.update();
         }
       }
 
       function exportReport(format) {
         if (!currentReportData) return;
-        const domain = currentReportData.domain || "trace-report";
+
+        const safeDomain = String(
+          currentReportData.domain || "trace-report",
+        ).replace(/[^a-z0-9.-]/gi, "_");
         let content = "";
         let mimeType = "application/json";
 
         if (format === "json") {
           content = JSON.stringify(currentReportData, null, 2);
         } else {
-          mimeType = "text/csv";
+          mimeType = "text/csv;charset=utf-8";
           const rows = [["Target Asset", "Port", "Protocol", "Service Banner"]];
-          if (currentReportData.services && currentReportData.services.length) {
+
+          if (currentReportData.services?.length) {
             currentReportData.services.forEach((svc) => {
               rows.push([
                 svc.host || "",
-                svc.port || "",
-                (svc.protocol || "TCP").toUpperCase(),
-                (svc.banner || "").replace(/\r?\n/g, " "),
+                svc.port ?? "",
+                String(svc.protocol || "TCP").toUpperCase(),
+                String(svc.banner || "").replace(/\r?\n/g, " "),
               ]);
             });
-          } else if (currentReportData.subdomains) {
+          } else if (currentReportData.subdomains?.length) {
             currentReportData.subdomains.forEach((sub) => {
               rows.push([sub, "-", "-", "Subdomain discovered"]);
             });
           }
+
           content = rows
             .map((r) =>
-              r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
+              r
+                .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+                .join(","),
             )
             .join("\n");
         }
@@ -810,7 +866,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `${domain}-osint.${format}`;
+        a.download = `${safeDomain}-osint.${format}`;
         a.click();
         URL.revokeObjectURL(url);
       }
@@ -820,14 +876,23 @@
         .addEventListener("keydown", (e) => {
           if (e.key === "Enter") runScan();
         });
+
       document.getElementById("phoneInput").addEventListener("keydown", (e) => {
         if (e.key === "Enter") runPhone();
       });
+
       document.getElementById("imageInput").addEventListener("change", (e) => {
         const name = e.target.files[0]
           ? e.target.files[0].name
           : "Select Image...";
         document.getElementById("fileLabel").innerText = name;
+      });
+
+      document.getElementById("historyBar").addEventListener("click", (e) => {
+        const pill = e.target.closest(".pill");
+        if (pill?.dataset.domain) {
+          fetchResults(pill.dataset.domain);
+        }
       });
 
       async function runPhone() {
@@ -842,16 +907,23 @@
           const res = await fetch(`/api/phone/${encodeURIComponent(phone)}`, {
             method: "POST",
           });
-          const data = await res.json();
-          if (!res.ok || data.error) throw new Error(data.detail || data.error);
+          const data = await parseJsonSafe(res);
+          if (!res.ok || data.error) {
+            throw new Error(data.detail || data.error || "Lookup failed");
+          }
+
+          const lineType = String(data.line_type || "Unknown");
+          const timezones = Array.isArray(data.timezones)
+            ? data.timezones.join(", ")
+            : data.timezones || "Unknown";
 
           status.style.color = "var(--text-main)";
           status.innerHTML = `
             <span style="color:var(--success)">✓ Match Found</span><br>
-            <strong>Location:</strong> ${escapeHtml(data.location)}<br>
-            <strong>Carrier:</strong> ${escapeHtml(data.carrier)}<br>
-            <strong>Line Type:</strong> <span style="${String(data.line_type).includes("VoIP") ? "color:var(--error); font-weight:bold;" : ""}">${escapeHtml(data.line_type)}</span><br>
-            <strong>Local Time:</strong> ${escapeHtml(data.timezones)}
+            <strong>Location:</strong> ${escapeHtml(data.location || "Unknown")}<br>
+            <strong>Carrier:</strong> ${escapeHtml(data.carrier || "Unknown")}<br>
+            <strong>Line Type:</strong> <span style="${lineType.includes("VoIP") ? "color:var(--error); font-weight:bold;" : ""}">${escapeHtml(lineType)}</span><br>
+            <strong>Local Time:</strong> ${escapeHtml(timezones)}
           `;
         } catch (err) {
           status.style.color = "var(--error)";
@@ -875,21 +947,33 @@
             method: "POST",
             body: formData,
           });
-          const data = await res.json();
-          if (!res.ok || data.error) throw new Error(data.detail || data.error);
+          const data = await parseJsonSafe(res);
+          if (!res.ok || data.error) {
+            throw new Error(data.detail || data.error || "Extraction failed");
+          }
 
+          const exif = data.exif || {};
           status.style.color = "var(--text-main)";
           let details = `<span style="color:var(--success)">✓ Extraction Complete</span><br>`;
-          if (data.exif.Software)
-            details += `<strong style="color:var(--error)">⚠️ Edited with ${escapeHtml(data.exif.Software)}</strong><br>`;
-          if (data.exif.LensModel)
-            details += `<strong>Lens:</strong> ${escapeHtml(data.exif.LensModel)}<br>`;
-          ["Make", "Model", "DateTime"].forEach((t) => {
-            if (data.exif[t])
-              details += `<strong>${t}:</strong> ${escapeHtml(data.exif[t])}<br>`;
+
+          if (exif.Software) {
+            details += `<strong style="color:var(--error)">⚠️ Edited with ${escapeHtml(exif.Software)}</strong><br>`;
+          }
+          if (exif.LensModel) {
+            details += `<strong>Lens:</strong> ${escapeHtml(exif.LensModel)}<br>`;
+          }
+          ["Make", "Model", "DateTime"].forEach((tag) => {
+            if (exif[tag]) {
+              details += `<strong>${tag}:</strong> ${escapeHtml(exif[tag])}<br>`;
+            }
           });
-          if (data.gps && data.gps.maps_url)
+          if (
+            data.gps?.maps_url &&
+            /^https?:\/\//i.test(String(data.gps.maps_url))
+          ) {
             details += `<a href="${escapeHtml(data.gps.maps_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-weight:600; text-decoration:none;">📍 View on Map</a>`;
+          }
+
           status.innerHTML = details;
         } catch (err) {
           status.style.color = "var(--error)";
@@ -900,14 +984,16 @@
       async function loadHistory() {
         try {
           const res = await fetch("/api/domains");
-          const data = await res.json();
+          if (!res.ok) return;
+          const data = await parseJsonSafe(res);
           const bar = document.getElementById("historyBar");
-          if (data.domains && data.domains.length) {
+
+          if (data.domains?.length) {
             bar.innerHTML = data.domains
               .slice(0, 3)
               .map(
                 (d) =>
-                  `<span class="pill" onclick="fetchResults('${escapeHtml(d.domain)}')">${escapeHtml(d.domain)}</span>`,
+                  `<span class="pill" data-domain="${escapeHtml(d.domain)}">${escapeHtml(d.domain)}</span>`,
               )
               .join("");
           }
@@ -925,6 +1011,12 @@
 
         const status = document.getElementById("scanStatus");
         const btn = document.getElementById("scanBtn");
+
+        if (activePollInterval) {
+          clearInterval(activePollInterval);
+          activePollInterval = null;
+        }
+
         btn.disabled = input.disabled = true;
         status.style.color = "var(--text-secondary)";
         status.innerText = "Deploying scanner...";
@@ -934,150 +1026,185 @@
             `/api/scan/${encodeURIComponent(domain)}`,
             { method: "POST" },
           );
-          if (!scanRes.ok) throw new Error("Could not initialize scan");
-          const taskId = (await scanRes.json()).task_id;
+          const scanData = await parseJsonSafe(scanRes);
+          if (!scanRes.ok || !scanData.task_id) {
+            throw new Error(scanData.detail || "Could not initialize scan");
+          }
 
-          const poll = setInterval(async () => {
+          const taskId = scanData.task_id;
+          let attempts = 0;
+          const maxAttempts = 60; // 3-minute safety timeout
+
+          activePollInterval = setInterval(async () => {
+            attempts += 1;
             try {
-              const tRes = await fetch(`/api/task/${taskId}`);
-              const tData = await tRes.json();
+              const tRes = await fetch(
+                `/api/task/${encodeURIComponent(taskId)}`,
+              );
+              const tData = await parseJsonSafe(tRes);
+              if (!tRes.ok) {
+                throw new Error(tData.detail || "Failed to check scan status");
+              }
 
               if (tData.status === "SUCCESS") {
-                clearInterval(poll);
+                clearInterval(activePollInterval);
+                activePollInterval = null;
                 status.style.color = "var(--success)";
                 status.innerText = "✓ Analysis Complete";
                 await fetchResults(domain);
                 loadHistory();
                 btn.disabled = input.disabled = false;
               } else if (tData.status === "FAILURE") {
-                clearInterval(poll);
+                clearInterval(activePollInterval);
+                activePollInterval = null;
                 status.style.color = "var(--error)";
-                status.innerText = "Worker failed";
+                status.innerText = "Error: Background worker failed";
+                btn.disabled = input.disabled = false;
+              } else if (attempts >= maxAttempts) {
+                clearInterval(activePollInterval);
+                activePollInterval = null;
+                status.style.color = "var(--error)";
+                status.innerText =
+                  "Scan timed out. Try loading from history shortly.";
                 btn.disabled = input.disabled = false;
               } else {
                 status.innerText = "Mapping assets & vulnerabilities...";
               }
             } catch (err) {
-              clearInterval(poll);
+              clearInterval(activePollInterval);
+              activePollInterval = null;
               status.style.color = "var(--error)";
-              status.innerText = err.message;
+              status.innerText = `Error: ${err.message}`;
               btn.disabled = input.disabled = false;
             }
           }, 3000);
         } catch (error) {
           status.style.color = "var(--error)";
-          status.innerText = error.message;
+          status.innerText = `Error: ${error.message}`;
           btn.disabled = input.disabled = false;
         }
       }
 
       async function fetchResults(domain) {
-        const response = await fetch(
-          `/api/results/${encodeURIComponent(domain)}`,
-        );
-        const data = await response.json();
-        currentReportData = data;
+        const status = document.getElementById("scanStatus");
 
-        document.getElementById("resultsCard").style.display = "block";
-        document.getElementById("domainTitle").innerText = `${data.domain}`;
-
-        const tbody = document.querySelector("#subdomainTable tbody");
-        tbody.innerHTML = "";
-
-        if (data.services && data.services.length) {
-          data.services.forEach((svc) => {
-            const host = escapeHtml(svc.host);
-            const portProto = escapeHtml(
-              `${svc.port} / ${String(svc.protocol || "TCP").toUpperCase()}`,
-            );
-            const banner = escapeHtml(svc.banner || "No banner returned");
-
-            tbody.insertAdjacentHTML(
-              "beforeend",
-              `<tr>
-                <td class="col-asset">
-                  <span class="asset-host">${host}</span>
-                </td>
-                <td class="col-port">
-                  <span class="badge-port">${portProto}</span>
-                </td>
-                <td class="col-banner" data-label="Service Banner">
-                  <pre class="banner-block">${banner}</pre>
-                </td>
-              </tr>`,
-            );
-          });
-        } else if (data.subdomains && data.subdomains.length) {
-          data.subdomains.forEach((sub) => {
-            tbody.insertAdjacentHTML(
-              "beforeend",
-              `<tr>
-                <td class="col-asset">
-                  <span class="asset-host">${escapeHtml(sub)}</span>
-                </td>
-                <td class="col-port">
-                  <span class="badge-port badge-muted">NO PORTS</span>
-                </td>
-                <td class="col-banner" data-label="Service Banner">
-                  <pre class="banner-block">Subdomain discovered (no open services)</pre>
-                </td>
-              </tr>`,
-            );
-          });
-        } else {
-          tbody.insertAdjacentHTML(
-            "beforeend",
-            `<tr>
-              <td class="col-asset">
-                <span class="asset-host">No assets discovered</span>
-              </td>
-              <td class="col-port">
-                <span class="badge-port badge-muted">—</span>
-              </td>
-              <td class="col-banner" data-label="Service Banner">
-                <pre class="banner-block">No active subdomains or exposed services found.</pre>
-              </td>
-            </tr>`,
+        try {
+          const response = await fetch(
+            `/api/results/${encodeURIComponent(domain)}`,
           );
-        }
+          const data = await parseJsonSafe(response);
+          if (!response.ok || data.detail) {
+            throw new Error(data.detail || "Could not load scan results");
+          }
 
-        const ctx = document.getElementById("portChart").getContext("2d");
-        if (myChart) myChart.destroy();
-        const keys = Object.keys(data.open_ports || {});
-        const isMobile = window.innerWidth <= 768;
+          currentReportData = data;
+          document.getElementById("resultsCard").style.display = "block";
+          document.getElementById("domainTitle").innerText =
+            data.domain || domain;
 
-        myChart = new Chart(ctx, {
-          type: "doughnut",
-          data: {
-            labels: keys.length ? keys : ["No Ports"],
-            datasets: [
-              {
-                data: keys.length ? Object.values(data.open_ports) : [1],
-                backgroundColor: keys.length
-                  ? ["#409CFF", "#5E5CE6", "#32D74B", "#FF453A"]
-                  : ["#2C2C2E"],
-                borderWidth: 0,
-              },
-            ],
-          },
-          options: {
-            maintainAspectRatio: false,
-            cutout: "75%",
-            plugins: {
-              legend: {
-                position: isMobile ? "bottom" : "right",
-                labels: {
-                  boxWidth: 12,
-                  padding: 12,
-                  color:
-                    document.body.getAttribute("data-theme") === "dark"
-                      ? "#98989D"
-                      : "#86868B",
+          const tbody = document.querySelector("#subdomainTable tbody");
+          tbody.innerHTML = "";
+
+          if (data.services?.length) {
+            data.services.forEach((svc) => {
+              const host = escapeHtml(svc.host);
+              const portProto = escapeHtml(
+                `${svc.port} / ${String(svc.protocol || "TCP").toUpperCase()}`,
+              );
+              const banner = escapeHtml(svc.banner || "No banner returned");
+
+              tbody.insertAdjacentHTML(
+                "beforeend",
+                `<tr>
+                  <td class="col-asset">
+                    <span class="asset-host">${host}</span>
+                  </td>
+                  <td class="col-port">
+                    <span class="badge-port">${portProto}</span>
+                  </td>
+                  <td class="col-banner" data-label="Service Banner">
+                    <pre class="banner-block">${banner}</pre>
+                  </td>
+                </tr>`,
+              );
+            });
+          } else if (data.subdomains?.length) {
+            data.subdomains.forEach((sub) => {
+              tbody.insertAdjacentHTML(
+                "beforeend",
+                `<tr>
+                  <td class="col-asset">
+                    <span class="asset-host">${escapeHtml(sub)}</span>
+                  </td>
+                  <td class="col-port">
+                    <span class="badge-port badge-muted">NO PORTS</span>
+                  </td>
+                  <td class="col-banner" data-label="Service Banner">
+                    <pre class="banner-block">Subdomain discovered (no open services)</pre>
+                  </td>
+                </tr>`,
+              );
+            });
+          } else {
+            tbody.insertAdjacentHTML(
+              "beforeend",
+              `<tr>
+                <td class="col-asset">
+                  <span class="asset-host">No assets discovered</span>
+                </td>
+                <td class="col-port">
+                  <span class="badge-port badge-muted">—</span>
+                </td>
+                <td class="col-banner" data-label="Service Banner">
+                  <pre class="banner-block">No active subdomains or exposed services found.</pre>
+                </td>
+              </tr>`,
+            );
+          }
+
+          const ctx = document.getElementById("portChart").getContext("2d");
+          if (myChart) myChart.destroy();
+
+          const openPorts = data.open_ports || {};
+          const keys = Object.keys(openPorts);
+          const isMobile = window.innerWidth <= 768;
+
+          myChart = new Chart(ctx, {
+            type: "doughnut",
+            data: {
+              labels: keys.length ? keys : ["No Ports"],
+              datasets: [
+                {
+                  data: keys.length ? Object.values(openPorts) : [1],
+                  backgroundColor: keys.length
+                    ? ["#409CFF", "#5E5CE6", "#32D74B", "#FF453A"]
+                    : ["#2C2C2E"],
+                  borderWidth: 0,
+                },
+              ],
+            },
+            options: {
+              maintainAspectRatio: false,
+              cutout: "75%",
+              plugins: {
+                legend: {
+                  position: isMobile ? "bottom" : "right",
+                  labels: {
+                    boxWidth: 12,
+                    padding: 12,
+                    color:
+                      document.body.getAttribute("data-theme") === "dark"
+                        ? "#98989D"
+                        : "#86868B",
+                  },
                 },
               },
             },
-          },
-        });
+          });
+        } catch (err) {
+          status.style.color = "var(--error)";
+          status.innerText = `Error: ${err.message}`;
+        }
       }
 
       loadHistory();
